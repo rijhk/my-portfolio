@@ -1,18 +1,122 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.4/lib/p5.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/p5.sound@0.4.2/dist/p5.sound.min.js"></script>
-    
-    
-    
-    <link rel="stylesheet" type="text/css" href="style.css">
-    <meta charset="utf-8" />
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>潮蚀回廊 · TIDE CORRIDOR</title>
+<meta name="description" content="潮蚀回廊 v2.0 — 六边形石板上的三十秒守潮策略小游戏">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2429'/%3E%3Cpath d='M32 10l14 16-8 26H26l-8-26z' fill='%23E0883C'/%3E%3Cpath d='M32 22l6 10-6 14-6-14z' fill='%23FFE2A8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
 
-  </head>
-  <body>
-    <main>
-    </main>
-    <script src="sketch.js"></script>
-  </body>
+  <!-- ============================== 标题 ============================== -->
+  <section id="scr-title" class="screen active">
+    <div class="title-bg"></div>
+    <div class="title-vignette"></div>
+    <div class="title-inner">
+      <div class="title-kicker">互动编程 · 网页策略小游戏 · v2.0</div>
+      <h1 class="logo">
+        <span class="logo-cn">潮蚀回廊</span>
+        <span class="logo-en">T I D E &nbsp; C O R R I D O R</span>
+      </h1>
+      <p class="title-sub">潮水从海那头来，一列一列收走石板。<br>你只有一盏锚灯、二十枚盐币，和三十秒。</p>
+      <div class="title-btns">
+        <button id="btn-continue" class="btn btn-primary big" data-act="continue">继续航行</button>
+        <button id="btn-new" class="btn big" data-act="new-game">新的航行</button>
+        <button class="btn ghost" data-act="open-help">怎么玩</button>
+      </div>
+      <div class="title-foot" id="title-foot">进度自动保存在本机浏览器 · 建议横屏或桌面端游玩</div>
+    </div>
+  </section>
+
+  <!-- ============================== 回廊图 ============================== -->
+  <section id="scr-map" class="screen">
+    <header class="map-head">
+      <button class="btn ghost" data-act="to-title">← 标题</button>
+      <div class="map-title">
+        <span class="map-k">回 廊 图</span>
+        <span class="map-prog" id="map-progress"></span>
+      </div>
+      <div class="map-right">
+        <span class="map-stat" id="map-gold"></span>
+        <button class="btn ghost" data-act="open-help">怎么玩</button>
+      </div>
+    </header>
+    <div class="map-chapters" id="map-chapters"></div>
+    <div class="map-foot">点击已解锁的节点进入关卡 · 通关的关卡可以重打，进度不会丢 · 每关开始时会自动存档</div>
+  </section>
+
+  <!-- ============================== 对局 ============================== -->
+  <section id="scr-game" class="screen">
+    <header class="hud">
+      <button class="hud-menu" data-act="open-menu" title="菜单">☰</button>
+      <div class="hud-lv">
+        <span class="hud-ch" id="hud-ch">第一章 · 干石板</span>
+        <span class="hud-lvno" id="hud-lvno">第 1 关</span>
+        <span class="hud-lvtitle" id="hud-lvtitle">空石板</span>
+      </div>
+      <div class="hud-lamp" title="锚灯：潮下的走进水里就会灭一点，灭到 0 就输了">
+        <span class="lamp-tag">锚灯</span>
+        <div class="lamp-bar"><i id="lamp-fill"></i><b id="lamp-num">100</b></div>
+      </div>
+      <div class="hud-chips">
+        <span class="chip gold" title="盐币"><i>盐</i><b id="hud-gold">20</b></span>
+        <span class="chip pop" title="已上阵 / 灯油上限"><i>灯油</i><b id="hud-pop">0/3</b></span>
+        <span class="chip phase" id="hud-phase">海啸</span>
+        <span class="chip time"><b id="hud-time">2.6</b><small>s</small></span>
+        <span class="chip wave" id="hud-wave">波次 0/3</span>
+      </div>
+      <div class="hud-right">
+        <button class="btn tiny" id="btn-speed" data-act="speed" title="战斗速度">1×</button>
+        <button class="btn tiny" id="btn-sound" data-act="sound" title="音效开关">♪</button>
+      </div>
+    </header>
+
+    <div class="game-main">
+      <div class="stage" id="stage">
+        <canvas id="board"></canvas>
+        <div id="banner" class="banner"></div>
+        <div id="tide-overlay" class="tide-overlay">
+          <div class="tide-wave"></div>
+          <div class="tide-inner">
+            <span class="tide-k">海 啸</span>
+            <span class="tide-t" id="tide-text"></span>
+          </div>
+        </div>
+        <div class="stage-hint" id="stage-hint"></div>
+      </div>
+
+      <aside class="side" id="side">
+        <div id="panel-prep" class="panel"></div>
+        <div id="panel-battle" class="panel hidden"></div>
+        <div id="actionbar" class="actionbar"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================== 结局 ============================== -->
+  <section id="scr-ending" class="screen">
+    <div class="ending-bg"></div>
+    <div class="ending-inner">
+      <div class="ending-kicker">第 二 十 关 · 潮 退 之 后</div>
+      <h2 class="ending-title">灯还亮着。<span>接下来呢？</span></h2>
+      <div class="ending-grid" id="ending-grid"></div>
+      <div class="ending-epi" id="ending-epi"></div>
+      <div class="ending-btns">
+        <button class="btn" data-act="to-title">回到标题</button>
+        <button class="btn ghost" data-act="to-map">回廊图</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="modal" class="modal hidden" aria-hidden="true"></div>
+  <div id="toast" class="toast"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
 </html>
